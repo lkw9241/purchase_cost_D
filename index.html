@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>구매실적 · 사업계획 · 적중률 현황</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: #FDF9F5;
+    color: #2C2018;
+    min-height: 100vh;
+  }
+
+  /* ════════════════════════════════
+     로그인 화면
+  ════════════════════════════════ */
+  #login-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: #FDF9F5;
+  }
+  .login-card {
+    background: #FFFFFF;
+    border: 0.5px solid #D4B898;
+    border-radius: 16px;
+    padding: 40px 36px 36px;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+  }
+  .login-logo {
+    width: 52px; height: 52px;
+    background: #FFF0E6;
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 20px;
+  }
+  .login-logo svg { width: 28px; height: 28px; }
+  .login-card h2 {
+    font-size: 17px; font-weight: 600;
+    color: #2C2018; margin-bottom: 4px;
+  }
+  .login-card p.login-sub {
+    font-size: 12px; color: #A08060; margin-bottom: 28px;
+  }
+  .login-field {
+    position: relative; margin-bottom: 14px;
+  }
+  .login-field input {
+    width: 100%;
+    padding: 11px 44px 11px 14px;
+    border: 0.5px solid #D4B898;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #FDFAF7;
+    color: #2C2018;
+    outline: none;
+    transition: border-color 0.15s;
+    letter-spacing: 0.1em;
+  }
+  .login-field input:focus { border-color: #E8825A; }
+  .toggle-pw {
+    position: absolute; right: 12px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: #A08060; padding: 2px;
+    display: flex; align-items: center;
+  }
+  .btn-login {
+    width: 100%;
+    padding: 12px;
+    background: #E8825A;
+    color: #fff;
+    border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 4px;
+  }
+  .btn-login:hover { background: #C0653A; }
+  .btn-login:active { transform: scale(0.98); }
+  #login-error {
+    font-size: 12px; color: #E24B4A;
+    margin-top: 12px; min-height: 18px;
+    font-weight: 500;
+  }
+  .login-attempt-warn {
+    font-size: 11px; color: #A08060;
+    margin-top: 10px;
+  }
+
+  /* ════════════════════════════════
+     대시보드 화면
+  ════════════════════════════════ */
+  #dashboard-screen {
+    display: none;
+    padding: 24px 16px 48px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+
+  /* 상단 헤더 */
+  .header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    margin-bottom: 20px;
+  }
+  .header-left p.sub { font-size: 12px; color: #A08060; margin-bottom: 4px; }
+  .header-left .title-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .header-left h1 { font-size: 20px; font-weight: 600; color: #2C2018; }
+  .unit-badge {
+    font-size: 12px; color: #A08060;
+    border: 0.5px solid #D4B898; border-radius: 4px; padding: 2px 8px;
+  }
+  .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chart-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chart-btns button, .btn-logout {
+    font-size: 12px; padding: 5px 14px;
+    border: 0.5px solid #D4B898; border-radius: 6px;
+    background: transparent; color: #7A5030;
+    cursor: pointer; font-family: inherit;
+    transition: background 0.15s;
+  }
+  .chart-btns button:hover { background: #FFF0E6; }
+  .chart-btns button.active {
+    background: #FFF0E6; border-color: #E8825A;
+    font-weight: 600; color: #C0653A;
+  }
+  .btn-logout {
+    color: #A08060; border-color: #D4B898;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .btn-logout:hover { background: #FFF0E6; color: #C0653A; }
+
+  /* CSV 섹션 */
+  .csv-section {
+    background: #FFFFFF; border: 1px dashed #D4B898;
+    border-radius: 10px; padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+  }
+  .csv-icon {
+    width: 36px; height: 36px; background: #FFF0E6;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .csv-info { flex: 1; min-width: 160px; }
+  .csv-info p.csv-title { font-size: 13px; font-weight: 600; color: #2C2018; margin-bottom: 2px; }
+  .csv-info p.csv-desc { font-size: 11px; color: #A08060; line-height: 1.5; }
+  .csv-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn-upload {
+    font-size: 12px; padding: 7px 16px;
+    background: #E8825A; color: #fff;
+    border: none; border-radius: 6px;
+    cursor: pointer; font-weight: 600; font-family: inherit;
+    transition: background 0.15s;
+  }
+  .btn-upload:hover { background: #C0653A; }
+  .btn-sample {
+    font-size: 12px; padding: 7px 14px;
+    background: transparent; color: #7A5030;
+    border: 0.5px solid #D4B898; border-radius: 6px;
+    cursor: pointer; font-family: inherit; transition: background 0.15s;
+  }
+  .btn-sample:hover { background: #FFF0E6; }
+  #file-input { display: none; }
+  #csv-status { font-size: 11px; color: #7B5AB5; font-weight: 500; }
+
+  /* CSV 형식 안내 */
+  .csv-format {
+    background: #F9F5FF; border: 0.5px solid #C8B0E8;
+    border-radius: 8px; padding: 10px 14px; margin-bottom: 20px;
+    font-size: 11px; color: #6B50A0; line-height: 1.7;
+  }
+  .csv-format strong { font-weight: 600; color: #7B5AB5; }
+  .csv-format code {
+    background: #EEE8FF; border-radius: 3px; padding: 1px 5px;
+    font-family: 'Courier New', monospace; font-size: 10.5px;
+  }
+
+  /* 연간 요약 카드 */
+  .year-label { font-size: 12px; font-weight: 600; color: #A08060; margin-bottom: 8px; letter-spacing: 0.04em; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 10px; }
+  .stat-card { border-radius: 8px; padding: 12px 14px; }
+  .stat-card.buy  { background: #FFF0E6; } .stat-card.plan { background: #FFF5E0; } .stat-card.acc { background: #F5F0FF; }
+  .stat-card p.slabel { font-size: 11px; margin-bottom: 3px; }
+  .stat-card.buy  p.slabel { color: #B06040; } .stat-card.plan p.slabel { color: #A07030; } .stat-card.acc p.slabel { color: #6B50A0; }
+  .stat-card p.sval { font-size: 17px; font-weight: 600; }
+  .stat-card.buy  p.sval { color: #C0653A; } .stat-card.plan p.sval { color: #B07A25; } .stat-card.acc p.sval { color: #7B5AB5; }
+
+  /* 범례 */
+  .legend { display: flex; gap: 20px; flex-wrap: wrap; font-size: 12px; color: #7A5030; margin-bottom: 10px; }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .leg-circle { width:10px;height:10px;border-radius:50%;display:inline-block; }
+  .leg-diamond { width:9px;height:9px;display:inline-block;transform:rotate(45deg); }
+  .leg-line-solid { width:20px;height:3px;border-radius:2px;display:inline-block; }
+  .leg-line-dash { width:20px;height:0;border-top:2px dashed;display:inline-block; }
+  .leg-line-dot  { width:20px;height:0;border-top:2px dotted;display:inline-block; }
+
+  /* 차트 */
+  .chart-wrap { position:relative; width:100%; height:320px; margin-bottom: 24px; }
+
+  /* 데이터 테이블 */
+  .table-section p.table-label { font-size: 13px; color: #A08060; margin-bottom: 8px; }
+  .table-scroll { overflow-x: auto; }
+  table { width:100%; border-collapse:collapse; font-size:11px; min-width:1000px; }
+  thead th { padding:6px 4px; font-weight:500; border-bottom:1px solid #D4B898; white-space:nowrap; }
+  thead th.row-head { text-align:left; padding-left:8px; color:#7A5030; min-width:70px; }
+  thead th.y25 { color:#C0653A; } thead th.y26 { color:#7B5AB5; }
+  tbody td { text-align:center; padding:5px 3px; border-bottom:0.5px solid #EAE0D4; }
+  tbody td.row-head { text-align:left; padding-left:8px; font-weight:600; white-space:nowrap; }
+  tbody td[contenteditable]:focus { outline:none; background:#FFF5E0; border-radius:3px; }
+  p.table-hint { font-size:11px; color:#B0A090; margin-top:6px; }
+
+  /* 반응형 */
+  @media (max-width:600px) {
+    .stat-grid { grid-template-columns:1fr; }
+    .header { flex-direction:column; }
+    .login-card { padding: 32px 20px 28px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════ 로그인 화면 ════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="13" width="20" height="13" rx="3" stroke="#E8825A" stroke-width="1.6"/>
+        <path d="M9 13V9a5 5 0 0 1 10 0v4" stroke="#E8825A" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="14" cy="19.5" r="2" fill="#E8825A"/>
+      </svg>
+    </div>
+    <h2>구매 · 사업계획 현황</h2>
+    <p class="login-sub">접근 권한이 있는 사용자만 열람할 수 있습니다</p>
+
+    <div class="login-field">
+      <input type="password" id="pw-input" placeholder="비밀번호를 입력하세요"
+             onkeydown="if(event.key==='Enter') doLogin()">
+      <button class="toggle-pw" onclick="togglePw()" title="비밀번호 표시">
+        <svg id="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
+
+    <button class="btn-login" onclick="doLogin()">로그인</button>
+    <div id="login-error"></div>
+    <p class="login-attempt-warn" id="attempt-warn"></p>
+  </div>
+</div>
+
+<!-- ════ 대시보드 화면 ════ -->
+<div id="dashboard-screen">
+<div class="container">
+
+  <!-- 헤더 -->
+  <div class="header">
+    <div class="header-left">
+      <p class="sub">2025.01 — 2026.12</p>
+      <div class="title-row">
+        <h1>구매실적 · 사업계획 · 적중률 현황</h1>
+        <span class="unit-badge">(단위 : 백만)</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="chart-btns">
+        <button id="btn-line"  onclick="setChart('line')"  class="active">꺾은선형</button>
+        <button id="btn-bar"   onclick="setChart('bar')">막대형</button>
+        <button id="btn-mixed" onclick="setChart('mixed')">혼합형</button>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+        로그아웃
+      </button>
+    </div>
+  </div>
+
+  <!-- CSV 업로드 -->
+  <div class="csv-section">
+    <div class="csv-icon">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 4a2 2 0 0 1 2-2h5l5 5v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4z" stroke="#E8825A" stroke-width="1.4"/>
+        <path d="M11 2v5h5" stroke="#E8825A" stroke-width="1.4"/>
+        <path d="M7 13h6M7 10.5h6" stroke="#E8825A" stroke-width="1.2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="csv-info">
+      <p class="csv-title">CSV 파일 불러오기</p>
+      <p class="csv-desc">파일명: <strong>data_sheet.csv</strong> &nbsp;|&nbsp; 형식: 월, 구매실적, 사업계획, 적중률</p>
+    </div>
+    <div class="csv-btns">
+      <input type="file" id="file-input" accept=".csv">
+      <button class="btn-upload" onclick="document.getElementById('file-input').click()">파일 선택</button>
+      <button class="btn-sample" onclick="downloadSample()">샘플 CSV 다운로드</button>
+      <span id="csv-status"></span>
+    </div>
+  </div>
+
+  <!-- CSV 형식 안내 -->
+  <div class="csv-format">
+    <strong>CSV 파일 형식 안내</strong> &nbsp;—&nbsp;
+    첫 번째 행은 헤더(<code>월,구매실적,사업계획,적중률</code>), 두 번째 행부터 데이터를 입력하세요.
+    &nbsp;월 형식: <code>2025-01</code> 또는 <code>25.01</code> 모두 인식합니다.
+    &nbsp;적중률은 퍼센트 숫자만 입력하세요 (예: <code>95.3</code>).
+    &nbsp;데이터는 2025년 1월부터 2026년 12월까지 총 24개월이어야 합니다.
+  </div>
+
+  <!-- 연간 요약 -->
+  <p class="year-label">2025년 연간 합계</p>
+  <div class="stat-grid">
+    <div class="stat-card buy"><p class="slabel">구매실적 합계</p><p class="sval" id="y25-buy"></p></div>
+    <div class="stat-card plan"><p class="slabel">사업계획 합계</p><p class="sval" id="y25-prod"></p></div>
+    <div class="stat-card acc"><p class="slabel">적중률 평균</p><p class="sval" id="y25-acc"></p></div>
+  </div>
+  <p class="year-label">2026년 연간 합계</p>
+  <div class="stat-grid" style="margin-bottom:20px;">
+    <div class="stat-card buy"><p class="slabel">구매실적 합계</p><p class="sval" id="y26-buy"></p></div>
+    <div class="stat-card plan"><p class="slabel">사업계획 합계</p><p class="sval" id="y26-prod"></p></div>
+    <div class="stat-card acc"><p class="slabel">적중률 평균</p><p class="sval" id="y26-acc"></p></div>
+  </div>
+
+  <!-- 범례 -->
+  <div class="legend">
+    <span><span class="leg-line-solid" style="background:#E8825A;"></span><span class="leg-circle" style="background:#E8825A;"></span>구매실적 (백만원)</span>
+    <span><span class="leg-line-dash" style="border-color:#F5B85A;"></span><span class="leg-diamond" style="background:#F5B85A;"></span>사업계획 (백만원)</span>
+    <span><span class="leg-line-dot" style="border-color:#B48FD8;"></span><span class="leg-circle" style="border:2px solid #B48FD8;background:transparent;"></span>적중률 (%, 우측축)</span>
+  </div>
+
+  <!-- 차트 -->
+  <div class="chart-wrap">
+    <canvas id="mainChart" role="img" aria-label="2025~2026 구매실적·사업계획·적중률 월별 추이">월별 구매실적, 사업계획, 적중률 데이터.</canvas>
+  </div>
+
+  <!-- 데이터 테이블 -->
+  <div class="table-section">
+    <p class="table-label">데이터 편집 (구매실적·사업계획: 백만원 / 적중률: %)</p>
+    <div class="table-scroll"><table id="data-table"></table></div>
+    <p class="table-hint">셀을 클릭하여 수치를 직접 수정하거나, CSV 파일 업로드로 일괄 입력할 수 있습니다.</p>
+  </div>
+
+</div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════
+   ★ 비밀번호 설정
+   아래 CORRECT_HASH 값을 원하는 비밀번호의
+   SHA-256 해시로 교체하세요.
+
+   현재 기본 비밀번호: 1234
+   변경 방법: https://emn178.github.io/online-tools/sha256.html
+   접속 후 원하는 비밀번호 입력 → 해시값 복사 → 아래 붙여넣기
+════════════════════════════════════════════ */
+const CORRECT_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4';
+// 위 값은 "1234"의 SHA-256 해시입니다. 반드시 변경하세요.
+
+const SESSION_KEY = 'dashboard_auth_v1';
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 10 * 60 * 1000; // 10분 잠금
+
+/* ── SHA-256 (Web Crypto API) ── */
+async function sha256(message) {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+/* ── 로그인 시도 횟수 관리 ── */
+function getAttemptData() {
+  try {
+    const raw = sessionStorage.getItem('_attempts');
+    return raw ? JSON.parse(raw) : { count: 0, lockedUntil: 0 };
+  } catch { return { count: 0, lockedUntil: 0 }; }
+}
+function saveAttemptData(data) {
+  sessionStorage.setItem('_attempts', JSON.stringify(data));
+}
+function resetAttempts() {
+  sessionStorage.removeItem('_attempts');
+}
+
+/* ── 로그인 처리 ── */
+async function doLogin() {
+  const errEl = document.getElementById('login-error');
+  const warnEl = document.getElementById('attempt-warn');
+  const attempts = getAttemptData();
+  const now = Date.now();
+
+  if (attempts.lockedUntil > now) {
+    const remainMin = Math.ceil((attempts.lockedUntil - now) / 60000);
+    errEl.textContent = `너무 많은 시도로 잠겼습니다. ${remainMin}분 후 재시도하세요.`;
+    return;
+  }
+
+  const pw = document.getElementById('pw-input').value;
+  if (!pw) { errEl.textContent = '비밀번호를 입력해 주세요.'; return; }
+
+  const hash = await sha256(pw);
+
+  if (hash === CORRECT_HASH) {
+    resetAttempts();
+    sessionStorage.setItem(SESSION_KEY, 'true');
+    showDashboard();
+  } else {
+    attempts.count += 1;
+    const remaining = MAX_ATTEMPTS - attempts.count;
+
+    if (attempts.count >= MAX_ATTEMPTS) {
+      attempts.lockedUntil = now + LOCKOUT_MS;
+      saveAttemptData(attempts);
+      errEl.textContent = '비밀번호 5회 오류 — 10분간 접근이 잠겼습니다.';
+      warnEl.textContent = '';
+    } else {
+      saveAttemptData(attempts);
+      errEl.textContent = '비밀번호가 올바르지 않습니다.';
+      warnEl.textContent = `남은 시도 횟수: ${remaining}회`;
+    }
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-input').focus();
+  }
+}
+
+/* ── 로그아웃 ── */
+function doLogout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  document.getElementById('dashboard-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('pw-input').value = '';
+  document.getElementById('login-error').textContent = '';
+  document.getElementById('attempt-warn').textContent = '';
+}
+
+/* ── 비밀번호 표시/숨김 ── */
+function togglePw() {
+  const input = document.getElementById('pw-input');
+  input.type = input.type === 'password' ? 'text' : 'password';
+}
+
+/* ── 대시보드 표시 ── */
+function showDashboard() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('dashboard-screen').style.display = 'block';
+  updateStats();
+  buildTable();
+  updateChart();
+}
+
+/* ── 세션 복원 (새로고침 시 로그인 유지) ── */
+window.addEventListener('load', () => {
+  if (sessionStorage.getItem(SESSION_KEY) === 'true') {
+    showDashboard();
+  }
+});
+
+/* ════════════════════════════════════════════
+   대시보드 로직
+════════════════════════════════════════════ */
+const LABELS = [
+  '25.01','25.02','25.03','25.04','25.05','25.06',
+  '25.07','25.08','25.09','25.10','25.11','25.12',
+  '26.01','26.02','26.03','26.04','26.05','26.06',
+  '26.07','26.08','26.09','26.10','26.11','26.12'
+];
+
+let buyData  = [3200,2950,3400,3800,4100,3950,4250,4400,4150,4600,4900,5100,4300,4050,4450,4600,4800,4700,5000,5100,4900,5200,5400,5600];
+let planData = [3050,2800,3250,3600,4000,3850,4150,4300,4000,4450,4750,5000,4150,3900,4300,4500,4700,4600,4900,5000,4800,5100,5300,5500];
+let accData  = [95.3,94.9,95.6,94.7,97.6,97.5,97.6,97.7,96.4,96.7,96.9,98.0,96.5,96.3,96.6,97.8,97.9,97.9,98.0,98.0,98.0,98.1,98.1,98.2];
+
+const BUY_C='#E8825A', PLAN_C='#F5B85A', ACC_C='#B48FD8';
+const BUY_F='rgba(232,130,90,0.10)', PLAN_F='rgba(245,184,90,0.08)', ACC_F='rgba(180,143,216,0.08)';
+const BUY_B='rgba(232,130,90,0.70)', PLAN_B='rgba(245,184,90,0.70)';
+
+let chartType='line', myChart=null;
+
+function fmtN(v){ return Number(v).toLocaleString('ko-KR'); }
+function fmtP(v){ return parseFloat(v).toFixed(1)+'%'; }
+
+function updateStats(){
+  const b25=buyData.slice(0,12).reduce((a,b)=>a+b,0);
+  const p25=planData.slice(0,12).reduce((a,b)=>a+b,0);
+  const a25=accData.slice(0,12).reduce((a,b)=>a+b,0)/12;
+  const b26=buyData.slice(12).reduce((a,b)=>a+b,0);
+  const p26=planData.slice(12).reduce((a,b)=>a+b,0);
+  const a26arr=accData.slice(12);
+  const a26=a26arr.reduce((a,b)=>a+b,0)/a26arr.length;
+  document.getElementById('y25-buy').textContent=fmtN(b25);
+  document.getElementById('y25-prod').textContent=fmtN(p25);
+  document.getElementById('y25-acc').textContent=fmtP(a25);
+  document.getElementById('y26-buy').textContent=fmtN(b26);
+  document.getElementById('y26-prod').textContent=fmtN(p26);
+  document.getElementById('y26-acc').textContent=fmtP(a26);
+}
+
+function buildTable(){
+  const tbl=document.getElementById('data-table');
+  const rows=[
+    {label:'구매실적',arr:buyData, ri:0,color:BUY_C},
+    {label:'사업계획',arr:planData,ri:1,color:PLAN_C},
+    {label:'적중률',  arr:accData, ri:2,color:ACC_C}
+  ];
+  let html='<thead><tr><th class="row-head">항목</th>';
+  LABELS.forEach((l,i)=>{ html+=`<th class="${i<12?'y25':'y26'}">${l}</th>`; });
+  html+='</tr></thead><tbody>';
+  rows.forEach(({label,arr,ri,color})=>{
+    html+=`<tr><td class="row-head" style="color:${color};">${label}</td>`;
+    arr.forEach((val,ci)=>{
+      html+=`<td contenteditable="true" data-row="${ri}" data-col="${ci}">${ri===2?parseFloat(val).toFixed(1):val}</td>`;
+    });
+    html+='</tr>';
+  });
+  html+='</tbody>';
+  tbl.innerHTML=html;
+  tbl.querySelectorAll('td[contenteditable]').forEach(td=>{
+    td.addEventListener('blur',function(){
+      const row=parseInt(this.dataset.row), col=parseInt(this.dataset.col);
+      const val=parseFloat(this.textContent.replace(/[^0-9.]/g,''));
+      if(!isNaN(val)&&val>=0){
+        if(row===0) buyData[col]=Math.round(val);
+        else if(row===1) planData[col]=Math.round(val);
+        else accData[col]=Math.min(100,Math.max(0,val));
+        updateChart(); updateStats();
+      } else {
+        const src=row===0?buyData:row===1?planData:accData;
+        this.textContent=row===2?parseFloat(src[col]).toFixed(1):src[col];
+      }
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const fi=document.getElementById('file-input');
+  if(fi) fi.addEventListener('change',function(e){
+    const file=e.target.files[0];
+    if(!file) return;
+    const status=document.getElementById('csv-status');
+    status.textContent='읽는 중...';
+    const reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        const text=ev.target.result;
+        const lines=text.split(/\r?\n/).filter(l=>l.trim()!=='');
+        const dataLines=lines[0].toLowerCase().includes('월')?lines.slice(1):lines;
+        if(dataLines.length<24){ status.style.color='#E24B4A'; status.textContent=`행 수 부족 (${dataLines.length}행 / 24행 필요)`; return; }
+        const nb=[],np=[],na=[];
+        for(let i=0;i<24;i++){
+          const cols=dataLines[i].split(',').map(c=>c.trim().replace(/"/g,''));
+          const buy=parseFloat(cols[1]),plan=parseFloat(cols[2]),acc=parseFloat(cols[3]);
+          if(isNaN(buy)||isNaN(plan)||isNaN(acc)){ status.style.color='#E24B4A'; status.textContent=`${i+1}행 데이터 오류`; return; }
+          nb.push(Math.round(buy)); np.push(Math.round(plan)); na.push(Math.min(100,Math.max(0,acc)));
+        }
+        buyData=[...nb]; planData=[...np]; accData=[...na];
+        updateStats(); buildTable(); updateChart();
+        status.style.color='#7B5AB5'; status.textContent='✓ 파일 적용 완료';
+        setTimeout(()=>{ status.textContent=''; },3000);
+      } catch(err){ status.style.color='#E24B4A'; status.textContent='CSV 파싱 오류: '+err.message; }
+    };
+    reader.readAsText(file,'UTF-8');
+    e.target.value='';
+  });
+});
+
+function downloadSample(){
+  const months=['2025-01','2025-02','2025-03','2025-04','2025-05','2025-06','2025-07','2025-08','2025-09','2025-10','2025-11','2025-12','2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12'];
+  let csv='월,구매실적,사업계획,적중률\n';
+  for(let i=0;i<24;i++) csv+=`${months[i]},${buyData[i]},${planData[i]},${accData[i].toFixed(1)}\n`;
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='data_sheet.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function getDatasets(type){
+  const accDs={label:'적중률',data:accData,borderColor:ACC_C,backgroundColor:ACC_F,borderWidth:2,borderDash:[4,3],pointStyle:'circle',pointRadius:3,pointHoverRadius:5,fill:false,tension:0.35,yAxisID:'y2',type:'line'};
+  if(type==='bar') return [
+    {label:'구매실적',data:buyData,backgroundColor:BUY_B,borderColor:BUY_C,borderWidth:1,borderRadius:3,yAxisID:'y',type:'bar'},
+    {label:'사업계획',data:planData,backgroundColor:PLAN_B,borderColor:PLAN_C,borderWidth:1,borderRadius:3,yAxisID:'y',type:'bar'},accDs];
+  if(type==='mixed') return [
+    {label:'구매실적',data:buyData,backgroundColor:BUY_B,borderColor:BUY_C,borderWidth:1,borderRadius:3,yAxisID:'y',type:'bar'},
+    {label:'사업계획',data:planData,borderColor:PLAN_C,backgroundColor:PLAN_F,borderWidth:2.5,borderDash:[6,4],pointStyle:'rectRot',pointRadius:4,fill:true,tension:0.35,yAxisID:'y',type:'line'},accDs];
+  return [
+    {label:'구매실적',data:buyData,borderColor:BUY_C,backgroundColor:BUY_F,borderWidth:2.5,pointStyle:'circle',pointRadius:3,pointHoverRadius:5,fill:true,tension:0.35,yAxisID:'y',type:'line'},
+    {label:'사업계획',data:planData,borderColor:PLAN_C,backgroundColor:PLAN_F,borderWidth:2.5,borderDash:[6,4],pointStyle:'rectRot',pointRadius:4,pointHoverRadius:6,fill:true,tension:0.35,yAxisID:'y',type:'line'},accDs];
+}
+
+function setChart(type){
+  chartType=type;
+  document.querySelectorAll('.chart-btns button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+type).classList.add('active');
+  updateChart();
+}
+
+function updateChart(){
+  if(myChart) myChart.destroy();
+  const ctx=document.getElementById('mainChart').getContext('2d');
+  myChart=new Chart(ctx,{
+    type:chartType==='bar'?'bar':'line',
+    data:{labels:LABELS,datasets:getDatasets(chartType)},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(255,245,230,0.97)',titleColor:'#7A4A20',bodyColor:'#5A3A10',
+          borderColor:'#F5B85A',borderWidth:1,
+          callbacks:{label:ctx=>{
+            if(ctx.dataset.yAxisID==='y2') return ` ${ctx.dataset.label}: ${parseFloat(ctx.parsed.y).toFixed(1)}%`;
+            return ` ${ctx.dataset.label}: ${Number(ctx.parsed.y).toLocaleString('ko-KR')}백만원`;
+          }}
+        }
+      },
+      scales:{
+        x:{ticks:{autoSkip:false,maxRotation:45,font:{size:10},color:'#A08060'},grid:{color:'rgba(200,160,100,0.10)'}},
+        y:{position:'left',ticks:{font:{size:10},color:'#C0653A',callback:v=>Number(v).toLocaleString('ko-KR')},grid:{color:'rgba(200,160,100,0.10)'},title:{display:true,text:'백만원',color:'#C0653A',font:{size:11}}},
+        y2:{position:'right',min:80,max:100,ticks:{font:{size:10},color:'#7B5AB5',callback:v=>v+'%'},grid:{drawOnChartArea:false},title:{display:true,text:'적중률(%)',color:'#7B5AB5',font:{size:11}}}
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>
